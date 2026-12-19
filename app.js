@@ -5,8 +5,11 @@ const SPEEDS = [1, 0.75, 0.5, 1.25, 1.5];
 const STORAGE_KEY = 'nce-h5-state';
 
 const elements = {
-  bookTabs: document.querySelector('.book-tabs'),
+  headerBack: document.getElementById('header-back'),
+  bookSelect: document.getElementById('book-select'),
   accentButtons: [...document.querySelectorAll('[data-accent]')],
+  listView: document.getElementById('list-view'),
+  playerView: document.getElementById('player-view'),
   bookLabel: document.getElementById('book-label'),
   bookTitle: document.getElementById('book-title'),
   lessonCount: document.getElementById('lesson-count'),
@@ -16,20 +19,36 @@ const elements = {
   currentTitle: document.getElementById('current-title'),
   currentNote: document.getElementById('current-note'),
   favorite: document.getElementById('favorite-btn'),
-  play: document.getElementById('play-btn'),
-  back: document.getElementById('back-btn'),
-  forward: document.getElementById('forward-btn'),
-  repeat: document.getElementById('repeat-btn'),
-  speed: document.getElementById('speed-btn'),
-  seek: document.getElementById('seek'),
-  timeCurrent: document.getElementById('time-current'),
-  timeDuration: document.getElementById('time-duration'),
+  play: document.getElementById('desktop-play'),
+  back: document.getElementById('desktop-back'),
+  repeat: document.getElementById('desktop-repeat'),
+  forward: document.getElementById('desktop-forward'),
+  speed: document.getElementById('desktop-speed'),
+  seek: document.getElementById('desktop-seek'),
+  timeCurrent: document.getElementById('desktop-time-current'),
+  timeDuration: document.getElementById('desktop-time-duration'),
   sourceMode: document.getElementById('source-mode'),
   sourceNote: document.getElementById('source-note'),
+  audioStatus: document.getElementById('audio-status'),
+  audioStatusText: document.getElementById('audio-status-text'),
+  audioStatusAction: document.getElementById('audio-status-action'),
+  mobileAudioStatus: document.getElementById('player-audio-status'),
+  mobileAudioStatusText: document.getElementById('player-audio-status-text'),
+  mobileAudioStatusAction: document.getElementById('player-audio-status-action'),
   audio: document.getElementById('audio'),
   transcript: document.getElementById('transcript'),
   tabButtons: [...document.querySelectorAll('[data-transcript]')],
   follow: document.getElementById('follow-btn'),
+  miniPlayer: document.getElementById('mini-player'),
+  miniProgressBar: document.getElementById('mini-progress-bar'),
+  miniPlay: document.getElementById('mini-play'),
+  miniMeta: document.getElementById('mini-meta'),
+  miniTitle: document.getElementById('mini-title'),
+  miniSubtitle: document.getElementById('mini-subtitle'),
+  miniNext: document.getElementById('mini-next'),
+  bottomNav: document.getElementById('bottom-nav'),
+  navList: document.getElementById('nav-list'),
+  navPlayer: document.getElementById('nav-player'),
 };
 
 const state = {
@@ -37,6 +56,7 @@ const state = {
   bookId: 'NCE1',
   accent: 'uk',
   lessonId: null,
+  view: 'list',
   cues: [],
   activeIndex: -1,
   transcriptView: 'both',
@@ -47,6 +67,8 @@ const state = {
   following: true,
   seeking: false,
   loadToken: 0,
+  audioStatus: 'idle',
+  audioTimer: null,
 };
 
 function loadState() {
@@ -148,11 +170,8 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function renderBooks() {
-  elements.bookTabs.innerHTML = BOOK_NAMES.map((name, index) => {
-    const id = `NCE${index + 1}`;
-    return `<button type="button" class="book-tab${id === state.bookId ? ' active' : ''}" data-book="${id}">${name}</button>`;
-  }).join('');
+function renderBookSelect() {
+  elements.bookSelect.value = state.bookId;
 }
 
 function renderAccents() {
@@ -175,6 +194,7 @@ function renderLessonList() {
       <span class="lesson-number">${escapeHtml(unit.id)}</span>
       <span class="lesson-title">${escapeHtml(unit.title)}</span>
       <span class="lesson-favorite">${marked}</span>
+      <span class="lesson-arrow" aria-hidden="true">›</span>
     </button>`;
   }).join('') || '<div class="loading-state">没有匹配的课程</div>';
 }
@@ -189,30 +209,77 @@ function renderCurrentHeader() {
     elements.favorite.textContent = marked ? '♥' : '♡';
     elements.favorite.classList.toggle('active', marked);
   }
+
+  elements.miniTitle.textContent = unit ? `${unit.id} · ${unit.title}` : '选择一课';
+  elements.miniPlayer.hidden = !unit;
+  elements.miniNext.disabled = !unit || currentUnits().findIndex((item) => item.id === unit.id) === currentUnits().length - 1;
+  elements.navPlayer.disabled = !unit;
+}
+
+function setView(view) {
+  state.view = view;
+  elements.listView.hidden = view !== 'list';
+  elements.playerView.hidden = view !== 'player';
+  elements.headerBack.hidden = view !== 'player';
+  elements.navList.classList.toggle('active', view === 'list');
+  elements.navPlayer.classList.toggle('active', view === 'player');
+  elements.navPlayer.disabled = !state.lessonId;
+  document.body.classList.toggle('player-open', view === 'player');
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+function setAudioStatus(status, message = '', retry = false) {
+  state.audioStatus = status;
+  const panels = [
+    [elements.audioStatus, elements.audioStatusText, elements.audioStatusAction],
+    [elements.mobileAudioStatus, elements.mobileAudioStatusText, elements.mobileAudioStatusAction],
+  ];
+  if (status === 'idle') {
+    for (const [panel] of panels) panel.hidden = true;
+    elements.sourceNote.textContent = state.sourceMode === 'local' ? '使用你部署的 /assets 资源' : '可直接播放';
+    return;
+  }
+  for (const [panel, text, action] of panels) {
+    panel.hidden = false;
+    panel.classList.toggle('is-error', status === 'error');
+    panel.querySelector('.audio-status-spinner').hidden = status !== 'loading';
+    text.textContent = message;
+    action.hidden = !retry;
+  }
+  elements.sourceNote.textContent = status === 'loading' ? '正在连接音频' : '音频不可用';
+}
+
+function clearAudioTimer() {
+  if (!state.audioTimer) return;
+  clearTimeout(state.audioTimer);
+  state.audioTimer = null;
 }
 
 function resetPlayer() {
+  clearAudioTimer();
   elements.audio.pause();
   elements.audio.removeAttribute('src');
   elements.audio.load();
   state.activeIndex = -1;
   state.cues = [];
   state.following = true;
-  elements.play.disabled = true;
-  elements.back.disabled = true;
-  elements.forward.disabled = true;
-  elements.repeat.disabled = true;
-  elements.speed.disabled = true;
-  elements.seek.disabled = true;
-  elements.play.classList.remove('playing');
-  elements.play.setAttribute('aria-label', '播放');
-  elements.play.querySelector('.play-icon').textContent = '▶';
+  setPlaybackControlsDisabled(true);
+  updatePlayIcons();
   elements.seek.value = '0';
   elements.seek.style.setProperty('--progress', '0%');
+  elements.miniProgressBar.style.width = '0%';
   elements.timeCurrent.textContent = '0:00';
   elements.timeDuration.textContent = '0:00';
+  elements.miniSubtitle.textContent = '点击打开字幕';
   elements.follow.hidden = true;
-  elements.sourceNote.textContent = '可直接播放';
+  setAudioStatus('idle');
+}
+
+function setPlaybackControlsDisabled(disabled) {
+  for (const button of [elements.play, elements.back, elements.forward, elements.repeat, elements.speed, elements.miniPlay, elements.miniNext]) {
+    button.disabled = disabled;
+  }
+  elements.seek.disabled = disabled;
 }
 
 function setTranscript(html) {
@@ -262,62 +329,94 @@ function cueIndexAt(time) {
   return high;
 }
 
-async function selectLesson(lessonId) {
-  const unit = currentUnits().find((item) => item.id === lessonId);
-  if (!unit || !state.catalog) return;
-
-  state.lessonId = lessonId;
-  state.loadToken += 1;
-  const token = state.loadToken;
-  saveState();
-  renderLessonList();
-  renderCurrentHeader();
-  resetPlayer();
+async function loadTranscript(unit, token) {
   setTranscript('<div class="loading-state">正在载入同步字幕…</div>');
-
-  const audioUrl = resourceUrl(unit.audio, 'mp3');
-  const lrcUrl = resourceUrl(unit.lrc, 'lrc');
-  elements.audio.src = audioUrl;
-  elements.audio.load();
-
   try {
-    const response = await fetch(lrcUrl);
+    const response = await fetch(resourceUrl(unit.lrc, 'lrc'));
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const raw = await response.text();
     if (token !== state.loadToken) return;
     const cues = parseLrc(raw);
-    if (!cues.length) throw new Error(' Empty subtitles');
+    if (!cues.length) throw new Error('空字幕');
     state.cues = cues;
     renderCues();
-    elements.play.disabled = false;
-    elements.back.disabled = false;
-    elements.forward.disabled = false;
-    elements.repeat.disabled = false;
-    elements.speed.disabled = false;
-    elements.seek.disabled = false;
   } catch (error) {
     if (token !== state.loadToken) return;
     setTranscript(`<div class="error-state">字幕加载失败：${escapeHtml(String(error.message))}<br />请检查网络或切换到本地资源。</div>`);
   }
 }
 
-async function togglePlay() {
+function waitForAudio(token) {
+  clearAudioTimer();
+  setAudioStatus('loading', '正在加载音频…');
+  const ready = () => {
+    if (token !== state.loadToken) return;
+    clearAudioTimer();
+    setAudioStatus('idle');
+  };
+  if (elements.audio.readyState >= 1 && Number.isFinite(elements.audio.duration) && elements.audio.duration > 0) {
+    ready();
+    return;
+  }
+  elements.audio.addEventListener('loadedmetadata', ready, { once: true });
+  elements.audio.addEventListener('canplay', ready, { once: true });
+  state.audioTimer = setTimeout(() => {
+    if (token !== state.loadToken) return;
+    setAudioStatus('error', '音频加载超时，请检查网络或切换音频源。', true);
+  }, 15000);
+}
+
+function openLesson(lessonId) {
+  const unit = currentUnits().find((item) => item.id === lessonId);
+  if (!unit || !state.catalog) return;
+
+  state.lessonId = lessonId;
+  state.loadToken += 1;
+  saveState();
+  renderLessonList();
+  renderCurrentHeader();
+  resetPlayer();
+  setView('player');
+
+  const token = state.loadToken;
+  elements.audio.src = resourceUrl(unit.audio, 'mp3');
+  elements.audio.load();
+  waitForAudio(token);
+  loadTranscript(unit, token);
+  setPlaybackControlsDisabled(false);
+}
+
+function togglePlay() {
   if (elements.audio.paused) {
-    try {
-      await elements.audio.play();
-    } catch {
-      elements.sourceNote.textContent = '音频无法播放，可尝试切换音频源';
+    if (state.audioStatus === 'error') {
+      retryAudio();
+      return;
     }
+    elements.audio.play().catch(() => {
+      setAudioStatus('error', '音频无法播放，请切换音频源后重试。', true);
+    });
   } else {
     elements.audio.pause();
   }
 }
 
-function updatePlayState() {
+function retryAudio() {
+  const unit = currentUnit();
+  if (!unit) return;
+  state.loadToken += 1;
+  const token = state.loadToken;
+  elements.audio.src = `${resourceUrl(unit.audio, 'mp3')}?retry=${token}`;
+  elements.audio.load();
+  waitForAudio(token);
+}
+
+function updatePlayIcons() {
   const playing = !elements.audio.paused && !elements.audio.ended;
-  elements.play.classList.toggle('playing', playing);
-  elements.play.setAttribute('aria-label', playing ? '暂停' : '播放');
-  elements.play.querySelector('.play-icon').textContent = playing ? '❚❚' : '▶';
+  for (const button of [elements.play, elements.miniPlay]) {
+    button.classList.toggle('playing', playing);
+    button.setAttribute('aria-label', playing ? '暂停' : '播放');
+    button.querySelector('.play-icon').textContent = playing ? '❚❚' : '▶';
+  }
 }
 
 function updateTime() {
@@ -329,10 +428,14 @@ function updateTime() {
     const progress = duration ? (time / duration) * 100 : 0;
     elements.seek.value = String(time);
     elements.seek.style.setProperty('--progress', `${progress}%`);
+    elements.miniProgressBar.style.width = `${progress}%`;
   }
   if (state.cues.length) {
     const nextIndex = cueIndexAt(time);
     if (nextIndex !== state.activeIndex) highlightCue(nextIndex, true);
+  }
+  if (!elements.audio.paused && Number.isFinite(duration)) {
+    elements.miniSubtitle.textContent = `${formatTime(time)} / ${formatTime(duration)}`;
   }
 }
 
@@ -347,42 +450,59 @@ function repeatCurrent() {
   elements.audio.play().catch(() => {});
 }
 
-elements.bookTabs.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-book]');
-  if (!button || button.dataset.book === state.bookId) return;
-  state.bookId = button.dataset.book;
+function changeBook(bookId) {
+  if (bookId === state.bookId || !state.catalog?.books[bookId]) return;
+  state.bookId = bookId;
   state.lessonId = null;
   state.loadToken += 1;
   saveState();
-  renderBooks();
+  renderBookSelect();
   renderLessonList();
   renderCurrentHeader();
   resetPlayer();
-  setTranscript('<div class="empty-state"><div class="empty-glyph" aria-hidden="true">≋</div><p>从列表中选择一课</p><span>跟随音频，逐句高亮</span></div>');
-});
+  setTranscript('<div class="empty-state"><div class="empty-glyph" aria-hidden="true">≋</div><p>选择一课开始</p><span>跟随音频，逐句高亮</span></div>');
+  setView('list');
+}
+
+function changeAccent(accent) {
+  if (accent === state.accent) return;
+  state.accent = accent;
+  state.lessonId = null;
+  state.loadToken += 1;
+  saveState();
+  renderAccents();
+  renderLessonList();
+  renderCurrentHeader();
+  resetPlayer();
+  setTranscript('<div class="empty-state"><div class="empty-glyph" aria-hidden="true">≋</div><p>已切换口音</p><span>从列表中选择一课</span></div>');
+  setView('list');
+}
+
+function showNextLesson() {
+  const units = currentUnits();
+  const index = units.findIndex((unit) => unit.id === state.lessonId);
+  if (index < 0 || index + 1 >= units.length) return;
+  openLesson(units[index + 1].id);
+}
+
+elements.bookSelect.addEventListener('change', () => changeBook(elements.bookSelect.value));
 
 for (const button of elements.accentButtons) {
-  button.addEventListener('click', () => {
-    const accent = button.dataset.accent;
-    if (accent === state.accent) return;
-    state.accent = accent;
-    state.lessonId = null;
-    state.loadToken += 1;
-    saveState();
-    renderAccents();
-    renderLessonList();
-    renderCurrentHeader();
-    resetPlayer();
-    setTranscript('<div class="empty-state"><div class="empty-glyph" aria-hidden="true">≋</div><p>已切换口音</p><span>从列表中选择一课</span></div>');
-  });
+  button.addEventListener('click', () => changeAccent(button.dataset.accent));
 }
 
 elements.lessonSearch.addEventListener('input', renderLessonList);
 
 elements.lessonList.addEventListener('click', (event) => {
   const button = event.target.closest('[data-lesson]');
-  if (button) selectLesson(button.dataset.lesson);
+  if (button) openLesson(button.dataset.lesson);
 });
+
+elements.headerBack.addEventListener('click', () => setView('list'));
+elements.navList.addEventListener('click', () => setView('list'));
+elements.navPlayer.addEventListener('click', () => setView('player'));
+elements.miniMeta.addEventListener('click', () => setView('player'));
+elements.miniNext.addEventListener('click', showNextLesson);
 
 elements.favorite.addEventListener('click', () => {
   const unit = currentUnit();
@@ -395,7 +515,9 @@ elements.favorite.addEventListener('click', () => {
   renderCurrentHeader();
 });
 
-elements.play.addEventListener('click', togglePlay);
+for (const button of [elements.play, elements.miniPlay]) {
+  button.addEventListener('click', togglePlay);
+}
 elements.back.addEventListener('click', () => seekTo(elements.audio.currentTime - 5));
 elements.forward.addEventListener('click', () => seekTo(elements.audio.currentTime + 5));
 elements.repeat.addEventListener('click', () => {
@@ -408,13 +530,17 @@ elements.speed.addEventListener('click', () => {
   elements.audio.playbackRate = speed;
   elements.speed.textContent = `${speed}×`;
 });
+elements.audioStatusAction.addEventListener('click', retryAudio);
+elements.mobileAudioStatusAction.addEventListener('click', retryAudio);
 
 elements.seek.addEventListener('pointerdown', () => { state.seeking = true; });
 elements.seek.addEventListener('input', () => {
   const time = Number(elements.seek.value);
   elements.timeCurrent.textContent = formatTime(time);
   const duration = elements.audio.duration;
-  elements.seek.style.setProperty('--progress', `${duration ? (time / duration) * 100 : 0}%`);
+  const progress = duration ? (time / duration) * 100 : 0;
+  elements.seek.style.setProperty('--progress', `${progress}%`);
+  elements.miniProgressBar.style.width = `${progress}%`;
 });
 elements.seek.addEventListener('change', () => {
   state.seeking = false;
@@ -424,13 +550,22 @@ elements.seek.addEventListener('change', () => {
 elements.audio.addEventListener('timeupdate', updateTime);
 elements.audio.addEventListener('loadedmetadata', updateTime);
 elements.audio.addEventListener('ended', () => {
-  updatePlayState();
+  updatePlayIcons();
   if (state.repeat) repeatCurrent();
 });
-elements.audio.addEventListener('play', updatePlayState);
-elements.audio.addEventListener('pause', updatePlayState);
+elements.audio.addEventListener('play', updatePlayIcons);
+elements.audio.addEventListener('pause', updatePlayIcons);
 elements.audio.addEventListener('error', () => {
-  elements.sourceNote.textContent = '音频加载失败，可切换音频源';
+  if (state.audioStatus !== 'loading') return;
+  setAudioStatus('error', '音频加载失败，请检查网络或切换音频源。', true);
+});
+elements.audio.addEventListener('waiting', () => {
+  if (elements.audio.currentTime > 0 && state.audioStatus === 'idle') {
+    setAudioStatus('loading', '音频缓冲中…');
+  }
+});
+elements.audio.addEventListener('playing', () => {
+  if (state.audioStatus === 'loading' || state.audioStatus === 'error') setAudioStatus('idle');
 });
 
 elements.transcript.addEventListener('click', (event) => {
@@ -441,7 +576,9 @@ elements.transcript.addEventListener('click', (event) => {
   elements.follow.hidden = true;
   highlightCue(index, true);
   seekTo(state.cues[index].start);
-  elements.audio.play().catch(() => {});
+  elements.audio.play().catch(() => {
+    setAudioStatus('error', '音频无法播放，请切换音频源后重试。', true);
+  });
 });
 
 elements.transcript.addEventListener('scroll', () => {
@@ -473,19 +610,14 @@ for (const button of elements.tabButtons) {
 
 elements.sourceMode.addEventListener('change', () => {
   state.sourceMode = elements.sourceMode.value;
-  elements.sourceNote.textContent = state.sourceMode === 'local'
-    ? '使用你部署的 /assets 资源'
-    : '可直接播放';
   saveState();
-  if (state.lessonId) selectLesson(state.lessonId);
+  if (state.lessonId) openLesson(state.lessonId);
 });
 
 async function init() {
   loadState();
   elements.sourceMode.value = state.sourceMode;
-  elements.sourceNote.textContent = state.sourceMode === 'local'
-    ? '使用你部署的 /assets 资源'
-    : '可直接播放';
+  setAudioStatus('idle');
   for (const tab of elements.tabButtons) tab.classList.toggle('active', tab.dataset.transcript === state.transcriptView);
   elements.transcript.dataset.view = state.transcriptView;
 
@@ -500,12 +632,13 @@ async function init() {
 
   if (!state.catalog.books[state.bookId]) state.bookId = 'NCE1';
   if (!currentUnits().some((unit) => unit.id === state.lessonId)) state.lessonId = null;
-  renderBooks();
+  renderBookSelect();
   renderAccents();
   renderLessonList();
   renderCurrentHeader();
+  setView(state.lessonId ? 'player' : 'list');
 
-  if (state.lessonId) await selectLesson(state.lessonId);
+  if (state.lessonId) openLesson(state.lessonId);
 }
 
 init();

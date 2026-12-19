@@ -11,6 +11,7 @@
   <body>
     <div class="app-shell">
       <header class="topbar">
+        <button id="header-back" class="header-button" type="button" aria-label="返回章节列表" hidden>‹</button>
         <div class="brand">
           <span class="brand-mark" aria-hidden="true">N</span>
           <div>
@@ -18,15 +19,25 @@
             <span>四册 · 双语同步字幕</span>
           </div>
         </div>
-        <div class="accent-switch" role="group" aria-label="口音选择">
-          <button type="button" data-accent="uk">英音</button>
-          <button type="button" data-accent="us">美音</button>
+        <div class="header-actions">
+          <label class="book-select">
+            <span class="sr-only">选择册别</span>
+            <select id="book-select" aria-label="选择册别">
+              <option value="NCE1">第一册</option>
+              <option value="NCE2">第二册</option>
+              <option value="NCE3">第三册</option>
+              <option value="NCE4">第四册</option>
+            </select>
+            <span class="select-chevron" aria-hidden="true">⌄</span>
+          </label>
+          <div class="accent-switch" role="group" aria-label="口音选择">
+            <button type="button" data-accent="uk">英音</button>
+            <button type="button" data-accent="us">美音</button>
+          </div>
         </div>
       </header>
 
-      <nav class="book-tabs" aria-label="册别选择"></nav>
-
-      <main class="layout">
+      <main id="list-view" class="list-view">
         <section class="lesson-panel" aria-label="课文列表">
           <div class="panel-head">
             <div>
@@ -41,7 +52,9 @@
           </label>
           <div class="lesson-list" id="lesson-list"></div>
         </section>
+      </main>
 
+      <main id="player-view" class="player-view" hidden>
         <section class="reader-panel" aria-label="播放器与字幕">
           <div class="now-playing">
             <div>
@@ -52,26 +65,26 @@
             <button id="favorite-btn" class="icon-button" type="button" aria-label="收藏当前课" hidden>♡</button>
           </div>
 
-          <div class="player-card">
+          <div class="player-card desktop-player">
             <div class="player-main">
-              <button id="play-btn" class="play-button" type="button" aria-label="播放" disabled>
+              <button id="desktop-play" class="play-button" type="button" aria-label="播放" disabled>
                 <span class="play-icon" aria-hidden="true">▶</span>
               </button>
               <div class="player-info">
                 <div class="progress-wrap">
-                  <input id="seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" disabled />
+                  <input id="desktop-seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" disabled />
                   <div class="time-row">
-                    <span id="time-current">0:00</span>
-                    <span id="time-duration">0:00</span>
+                    <span id="desktop-time-current">0:00</span>
+                    <span id="desktop-time-duration">0:00</span>
                   </div>
                 </div>
               </div>
             </div>
             <div class="player-actions">
-              <button id="back-btn" type="button" disabled>↶ 5 秒</button>
-              <button id="repeat-btn" type="button" aria-pressed="false" disabled>单句循环</button>
-              <button id="forward-btn" type="button" disabled>5 秒 ↷</button>
-              <button id="speed-btn" type="button" disabled>1×</button>
+              <button id="desktop-back" type="button" disabled>↶ 5 秒</button>
+              <button id="desktop-repeat" type="button" aria-pressed="false" disabled>单句循环</button>
+              <button id="desktop-forward" type="button" disabled>5 秒 ↷</button>
+              <button id="desktop-speed" type="button" disabled>1×</button>
             </div>
             <div class="source-row">
               <label class="source-select">
@@ -83,7 +96,11 @@
               </label>
               <span class="source-note" id="source-note">可直接播放</span>
             </div>
-            <audio id="audio" preload="metadata"></audio>
+            <div id="audio-status" class="audio-status" role="status" aria-live="polite" hidden>
+              <span class="audio-status-spinner" aria-hidden="true"></span>
+              <span id="audio-status-text">音频准备中…</span>
+              <button id="audio-status-action" type="button" hidden>重试</button>
+            </div>
           </div>
 
           <div class="transcript-head">
@@ -94,11 +111,16 @@
             </div>
             <button id="follow-btn" class="follow-button" type="button" hidden>回到当前句</button>
           </div>
+          <div id="player-audio-status" class="audio-status mobile-audio-status" role="status" aria-live="polite" hidden>
+            <span class="audio-status-spinner" aria-hidden="true"></span>
+            <span id="player-audio-status-text">音频准备中…</span>
+            <button id="player-audio-status-action" type="button" hidden>重试</button>
+          </div>
 
           <div id="transcript" class="transcript" aria-live="off">
             <div class="empty-state">
               <div class="empty-glyph" aria-hidden="true">≋</div>
-              <p>从左侧选择一课</p>
+              <p>选择一课开始</p>
               <span>跟随音频，逐句高亮</span>
             </div>
           </div>
@@ -110,6 +132,32 @@
         <span>仅供个人学习，版权归原出版方所有</span>
       </footer>
     </div>
+
+    <audio id="audio" preload="metadata"></audio>
+
+    <div id="mini-player" class="mini-player" hidden>
+      <div class="mini-progress"><span id="mini-progress-bar"></span></div>
+      <button id="mini-play" class="mini-play" type="button" aria-label="播放" disabled>
+        <span class="play-icon" aria-hidden="true">▶</span>
+      </button>
+      <button id="mini-meta" class="mini-meta" type="button" aria-label="打开播放页">
+        <span id="mini-title">选择一课</span>
+        <span id="mini-subtitle">点击打开字幕</span>
+      </button>
+      <button id="mini-next" class="mini-control" type="button" aria-label="下一课" disabled>›</button>
+    </div>
+
+    <nav id="bottom-nav" class="bottom-nav" aria-label="页面导航">
+      <button id="nav-list" type="button" class="active">
+        <span aria-hidden="true">☰</span>
+        <span>章节</span>
+      </button>
+      <button id="nav-player" type="button">
+        <span aria-hidden="true">▷</span>
+        <span>播放</span>
+      </button>
+    </nav>
+
     <script type="module" src="./app.js"></script>
   </body>
 </html>
