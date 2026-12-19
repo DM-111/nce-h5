@@ -3,157 +3,153 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#f7f7f4" />
+    <meta name="theme-color" content="#080807" />
     <meta name="description" content="新概念英语 1–4 册同步字幕播放器，支持英音与美音切换。" />
     <title>新概念听读</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./styles.css" />
   </head>
   <body>
-    <div class="app-shell">
-      <header class="topbar">
-        <button id="header-back" class="header-button" type="button" aria-label="返回章节列表" hidden>‹</button>
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">N</span>
+    <header class="topbar">
+      <button id="header-back" class="icon-button back-button" type="button" aria-label="返回章节列表" hidden>←</button>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" role="img" aria-label="新概念听读"><path d="M4 19V5l16 14V5" /></svg>
+        </span>
+        <div>
+          <strong>新概念听读</strong>
+          <span>New Concept English</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <label class="select-field">
+          <span class="sr-only">选择册别</span>
+          <select id="book-select" aria-label="选择册别">
+            <option value="NCE1">第一册</option>
+            <option value="NCE2">第二册</option>
+            <option value="NCE3">第三册</option>
+            <option value="NCE4">第四册</option>
+          </select>
+        </label>
+        <div class="segmented" role="group" aria-label="口音选择">
+          <button type="button" data-accent="uk">UK</button>
+          <button type="button" data-accent="us">US</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="list-view" class="list-view">
+      <section class="catalog" aria-label="章节列表">
+        <div class="catalog-heading">
           <div>
-            <strong>新概念听读</strong>
-            <span>四册 · 双语同步字幕</span>
+            <p id="book-label" class="catalog-kicker">BOOK 1</p>
+            <h1 id="book-title">第一册</h1>
+            <p class="catalog-summary">选择一课，进入听读。字幕会随音频逐句移动。</p>
+          </div>
+          <p class="catalog-count" id="lesson-count">72 课</p>
+        </div>
+        <label class="search-field">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
+          <input id="lesson-search" type="search" placeholder="搜索课号或标题" autocomplete="off" />
+        </label>
+        <div class="lesson-table" id="lesson-list"></div>
+      </section>
+    </main>
+
+    <main id="player-view" class="player-view" hidden>
+      <section class="transcript-shell" aria-label="同步字幕">
+        <div class="now-playing">
+          <div>
+            <p id="current-book" class="catalog-kicker">第一册</p>
+            <h1 id="current-title">选择一课开始</h1>
+          </div>
+          <button id="favorite-btn" class="icon-button favorite-button" type="button" aria-label="收藏当前课" hidden>♡</button>
+        </div>
+        <div class="transcript-toolbar">
+          <div class="segmented text-options" role="group" aria-label="字幕显示方式">
+            <button type="button" data-transcript="both" class="active">双语</button>
+            <button type="button" data-transcript="en">英文</button>
+            <button type="button" data-transcript="zh">中文</button>
+          </div>
+          <button id="follow-btn" class="text-button" type="button" hidden>回到当前句</button>
+        </div>
+        <div id="player-audio-status" class="audio-status" role="status" aria-live="polite" hidden>
+          <span class="audio-status-spinner" aria-hidden="true"></span>
+          <span id="player-audio-status-text">音频准备中…</span>
+          <button id="player-audio-status-action" class="text-button" type="button" hidden>重试</button>
+        </div>
+        <div id="transcript" class="transcript" aria-live="off">
+          <div class="empty-state">
+            <div class="empty-glyph" aria-hidden="true">≋</div>
+            <p>选择一课开始</p>
+            <span>跟随音频，逐句高亮</span>
           </div>
         </div>
-        <div class="header-actions">
-          <label class="book-select">
-            <span class="sr-only">选择册别</span>
-            <select id="book-select" aria-label="选择册别">
-              <option value="NCE1">第一册</option>
-              <option value="NCE2">第二册</option>
-              <option value="NCE3">第三册</option>
-              <option value="NCE4">第四册</option>
-            </select>
-            <span class="select-chevron" aria-hidden="true">⌄</span>
-          </label>
-          <div class="accent-switch" role="group" aria-label="口音选择">
-            <button type="button" data-accent="uk">英音</button>
-            <button type="button" data-accent="us">美音</button>
-          </div>
-        </div>
-      </header>
-
-      <main id="list-view" class="list-view">
-        <section class="lesson-panel" aria-label="课文列表">
-          <div class="panel-head">
-            <div>
-              <p class="eyebrow" id="book-label">Book 1</p>
-              <h1 id="book-title">第一册</h1>
-            </div>
-            <span class="count" id="lesson-count">0 课</span>
-          </div>
-          <label class="search-box">
-            <span aria-hidden="true">⌕</span>
-            <input id="lesson-search" type="search" placeholder="搜索课号或标题" autocomplete="off" />
-          </label>
-          <div class="lesson-list" id="lesson-list"></div>
-        </section>
-      </main>
-
-      <main id="player-view" class="player-view" hidden>
-        <section class="reader-panel" aria-label="播放器与字幕">
-          <div class="now-playing">
-            <div>
-              <p class="eyebrow" id="current-book">第一册</p>
-              <h2 id="current-title">选择一课开始</h2>
-              <p class="current-note" id="current-note">字幕会跟随音频逐句滚动</p>
-            </div>
-            <button id="favorite-btn" class="icon-button" type="button" aria-label="收藏当前课" hidden>♡</button>
-          </div>
-
-          <div class="player-card desktop-player">
-            <div class="player-main">
-              <button id="desktop-play" class="play-button" type="button" aria-label="播放" disabled>
-                <span class="play-icon" aria-hidden="true">▶</span>
-              </button>
-              <div class="player-info">
-                <div class="progress-wrap">
-                  <input id="desktop-seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" disabled />
-                  <div class="time-row">
-                    <span id="desktop-time-current">0:00</span>
-                    <span id="desktop-time-duration">0:00</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div class="player-actions">
-              <button id="desktop-back" type="button" disabled>↶ 5 秒</button>
-              <button id="desktop-repeat" type="button" aria-pressed="false" disabled>单句循环</button>
-              <button id="desktop-forward" type="button" disabled>5 秒 ↷</button>
-              <button id="desktop-speed" type="button" disabled>1×</button>
-            </div>
-            <div class="source-row">
-              <label class="source-select">
-                <span>音频源</span>
-                <select id="source-mode">
-                  <option value="remote">在线公开源</option>
-                  <option value="local">本地 /assets</option>
-                </select>
-              </label>
-              <span class="source-note" id="source-note">可直接播放</span>
-            </div>
-            <div id="audio-status" class="audio-status" role="status" aria-live="polite" hidden>
-              <span class="audio-status-spinner" aria-hidden="true"></span>
-              <span id="audio-status-text">音频准备中…</span>
-              <button id="audio-status-action" type="button" hidden>重试</button>
-            </div>
-          </div>
-
-          <div class="transcript-head">
-            <div class="transcript-tabs" role="group" aria-label="字幕显示方式">
-              <button type="button" data-transcript="both" class="active">双语</button>
-              <button type="button" data-transcript="en">英文</button>
-              <button type="button" data-transcript="zh">中文</button>
-            </div>
-            <button id="follow-btn" class="follow-button" type="button" hidden>回到当前句</button>
-          </div>
-          <div id="player-audio-status" class="audio-status mobile-audio-status" role="status" aria-live="polite" hidden>
-            <span class="audio-status-spinner" aria-hidden="true"></span>
-            <span id="player-audio-status-text">音频准备中…</span>
-            <button id="player-audio-status-action" type="button" hidden>重试</button>
-          </div>
-
-          <div id="transcript" class="transcript" aria-live="off">
-            <div class="empty-state">
-              <div class="empty-glyph" aria-hidden="true">≋</div>
-              <p>选择一课开始</p>
-              <span>跟随音频，逐句高亮</span>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      <footer class="footer">
-        <span>资源来自 <a href="https://github.com/wychl/nce" target="_blank" rel="noreferrer">wychl/nce</a></span>
-        <span>仅供个人学习，版权归原出版方所有</span>
-      </footer>
-    </div>
+      </section>
+    </main>
 
     <audio id="audio" preload="metadata"></audio>
 
-    <div id="mini-player" class="mini-player" hidden>
-      <div class="mini-progress"><span id="mini-progress-bar"></span></div>
-      <button id="mini-play" class="mini-play" type="button" aria-label="播放" disabled>
-        <span class="play-icon" aria-hidden="true">▶</span>
-      </button>
-      <button id="mini-meta" class="mini-meta" type="button" aria-label="打开播放页">
-        <span id="mini-title">选择一课</span>
-        <span id="mini-subtitle">点击打开字幕</span>
-      </button>
-      <button id="mini-next" class="mini-control" type="button" aria-label="下一课" disabled>›</button>
-    </div>
+    <section id="player-dock" class="player-dock" aria-label="播放控制" hidden>
+      <div class="dock-progress">
+        <input id="seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" disabled />
+      </div>
+      <div class="dock-main">
+        <button id="prev-btn" class="transport-button" type="button" aria-label="上一课" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14L8 12l10-7Z" /><path d="M6 5v14" /></svg>
+        </button>
+        <button id="back-btn" class="transport-button skip-button" type="button" aria-label="后退 5 秒" disabled>5</button>
+        <button id="play-btn" class="play-button" type="button" aria-label="播放" disabled>
+          <span class="play-icon" aria-hidden="true">▶</span>
+        </button>
+        <button id="forward-btn" class="transport-button skip-button" type="button" aria-label="前进 5 秒" disabled>5</button>
+        <button id="next-btn" class="transport-button" type="button" aria-label="下一课" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7L6 5Z" /><path d="M18 5v14" /></svg>
+        </button>
+
+        <div class="dock-track">
+          <button id="dock-title" class="dock-title" type="button" aria-label="打开播放页">
+            <span id="dock-lesson">选择一课</span>
+            <span id="dock-time" class="dock-time">0:00 / 0:00</span>
+          </button>
+        </div>
+
+        <div class="dock-tools">
+          <button id="repeat-btn" class="text-button" type="button" aria-pressed="false" disabled>单句</button>
+          <label class="speed-field">
+            <span class="sr-only">播放速度</span>
+            <select id="speed-select" aria-label="播放速度" disabled>
+              <option value="0.5">0.5×</option>
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+            </select>
+          </label>
+          <label class="source-field">
+            <span class="sr-only">音频源</span>
+            <select id="source-mode" aria-label="音频源">
+              <option value="remote">在线</option>
+              <option value="local">本地</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div id="dock-audio-status" class="dock-status" role="status" aria-live="polite" hidden>
+        <span id="dock-status-text">音频准备中…</span>
+        <button id="dock-status-action" class="text-button" type="button" hidden>重试</button>
+      </div>
+    </section>
 
     <nav id="bottom-nav" class="bottom-nav" aria-label="页面导航">
       <button id="nav-list" type="button" class="active">
-        <span aria-hidden="true">☰</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
         <span>章节</span>
       </button>
       <button id="nav-player" type="button">
-        <span aria-hidden="true">▷</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l14-7L5 5Z" /></svg>
         <span>播放</span>
       </button>
     </nav>
