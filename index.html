@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#f7f7f4" />
+    <meta name="description" content="新概念英语 1–4 册同步字幕播放器，支持英音与美音切换。" />
+    <title>新概念听读</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">N</span>
+          <div>
+            <strong>新概念听读</strong>
+            <span>四册 · 双语同步字幕</span>
+          </div>
+        </div>
+        <div class="accent-switch" role="group" aria-label="口音选择">
+          <button type="button" data-accent="uk">英音</button>
+          <button type="button" data-accent="us">美音</button>
+        </div>
+      </header>
+
+      <nav class="book-tabs" aria-label="册别选择"></nav>
+
+      <main class="layout">
+        <section class="lesson-panel" aria-label="课文列表">
+          <div class="panel-head">
+            <div>
+              <p class="eyebrow" id="book-label">Book 1</p>
+              <h1 id="book-title">第一册</h1>
+            </div>
+            <span class="count" id="lesson-count">0 课</span>
+          </div>
+          <label class="search-box">
+            <span aria-hidden="true">⌕</span>
+            <input id="lesson-search" type="search" placeholder="搜索课号或标题" autocomplete="off" />
+          </label>
+          <div class="lesson-list" id="lesson-list"></div>
+        </section>
+
+        <section class="reader-panel" aria-label="播放器与字幕">
+          <div class="now-playing">
+            <div>
+              <p class="eyebrow" id="current-book">第一册</p>
+              <h2 id="current-title">选择一课开始</h2>
+              <p class="current-note" id="current-note">字幕会跟随音频逐句滚动</p>
+            </div>
+            <button id="favorite-btn" class="icon-button" type="button" aria-label="收藏当前课" hidden>♡</button>
+          </div>
+
+          <div class="player-card">
+            <div class="player-main">
+              <button id="play-btn" class="play-button" type="button" aria-label="播放" disabled>
+                <span class="play-icon" aria-hidden="true">▶</span>
+              </button>
+              <div class="player-info">
+                <div class="progress-wrap">
+                  <input id="seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" disabled />
+                  <div class="time-row">
+                    <span id="time-current">0:00</span>
+                    <span id="time-duration">0:00</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="player-actions">
+              <button id="back-btn" type="button" disabled>↶ 5 秒</button>
+              <button id="repeat-btn" type="button" aria-pressed="false" disabled>单句循环</button>
+              <button id="forward-btn" type="button" disabled>5 秒 ↷</button>
+              <button id="speed-btn" type="button" disabled>1×</button>
+            </div>
+            <div class="source-row">
+              <label class="source-select">
+                <span>音频源</span>
+                <select id="source-mode">
+                  <option value="remote">在线公开源</option>
+                  <option value="local">本地 /assets</option>
+                </select>
+              </label>
+              <span class="source-note" id="source-note">可直接播放</span>
+            </div>
+            <audio id="audio" preload="metadata"></audio>
+          </div>
+
+          <div class="transcript-head">
+            <div class="transcript-tabs" role="group" aria-label="字幕显示方式">
+              <button type="button" data-transcript="both" class="active">双语</button>
+              <button type="button" data-transcript="en">英文</button>
+              <button type="button" data-transcript="zh">中文</button>
+            </div>
+            <button id="follow-btn" class="follow-button" type="button" hidden>回到当前句</button>
+          </div>
+
+          <div id="transcript" class="transcript" aria-live="off">
+            <div class="empty-state">
+              <div class="empty-glyph" aria-hidden="true">≋</div>
+              <p>从左侧选择一课</p>
+              <span>跟随音频，逐句高亮</span>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <span>资源来自 <a href="https://github.com/wychl/nce" target="_blank" rel="noreferrer">wychl/nce</a></span>
+        <span>仅供个人学习，版权归原出版方所有</span>
+      </footer>
+    </div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
