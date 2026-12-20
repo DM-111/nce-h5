@@ -189,7 +189,7 @@ html[data-theme="light"] .more-menu-row .theme-icon-sun { display: block; }
 .dock-eyebrow { flex: 0 0 auto; color: var(--accent); font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
 .dock-title > span:last-child { overflow: hidden; font-size: 14px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
 .dock-time { flex: 0 0 auto; color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
-.dock-transport { display: grid; grid-template-columns: repeat(5, 44px); justify-content: center; gap: 22px; margin-bottom: 12px; }
+.dock-transport { display: grid; grid-template-columns: 44px 44px 56px 44px 44px; justify-content: center; gap: 18px; margin-bottom: 12px; }
 .transport-button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); }
 .transport-button:hover { background: var(--raised); color: var(--text); }
 .transport-button svg { width: 19px; height: 19px; fill: currentColor; stroke: currentColor; stroke-width: 1.4; }
@@ -230,7 +230,7 @@ html[data-theme="light"] .more-menu-row .theme-icon-sun { display: block; }
   .dock-meta { margin-bottom: 12px; }
   .dock-title { gap: 8px; }
   .dock-eyebrow { display: none; }
-  .dock-transport { grid-template-columns: repeat(5, 44px); gap: 12px; margin-bottom: 12px; }
+  .dock-transport { grid-template-columns: 42px 42px 56px 42px 42px; gap: 10px; margin-bottom: 12px; }
   .dock-tools { gap: 8px; }
   .tool-chip { min-width: 76px; }
   .source-field { display: none; }
@@ -239,7 +239,7 @@ html[data-theme="light"] .more-menu-row .theme-icon-sun { display: block; }
 @media (max-width: 420px) {
   .brand { gap: 8px; }
   .brand strong { font-size: 13px; }
-  .dock-transport { grid-template-columns: repeat(5, 42px); gap: 12px; }
+  .dock-transport { grid-template-columns: 40px 40px 56px 40px 40px; gap: 10px; }
   .dock-tools { gap: 6px; }
   .tool-chip { min-width: 72px; padding: 0 10px; }
   .speed-field select { min-width: 76px; }
