@@ -24,10 +24,6 @@
         </div>
       </div>
       <div class="header-actions">
-        <button id="theme-toggle" class="icon-button theme-toggle" type="button" aria-label="切换浅色模式">
-          <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>
-          <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.34 6.34l1.41-1.41" /></svg>
-        </button>
         <label class="select-field">
           <span class="sr-only">选择册别</span>
           <select id="book-select" aria-label="选择册别">
@@ -37,9 +33,20 @@
             <option value="NCE4">第四册</option>
           </select>
         </label>
-        <div class="segmented" role="group" aria-label="口音选择">
-          <button type="button" data-accent="uk">UK</button>
-          <button type="button" data-accent="us">US</button>
+        <button id="more-toggle" class="icon-button more-toggle" type="button" aria-label="更多设置" aria-expanded="false">⋯</button>
+        <div id="more-menu" class="more-menu" hidden>
+          <div class="more-menu-section">
+            <span class="more-menu-label">口音</span>
+            <div class="segmented" role="group" aria-label="口音选择">
+              <button type="button" data-accent="uk">UK</button>
+              <button type="button" data-accent="us">US</button>
+            </div>
+          </div>
+          <button id="theme-toggle" class="more-menu-row" type="button" aria-label="切换浅色模式">
+            <svg class="theme-icon-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z" /></svg>
+            <svg class="theme-icon-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41M17.34 6.34l1.41-1.41" /></svg>
+            <span id="theme-label">切换浅色模式</span>
+          </button>
         </div>
       </div>
     </header>
@@ -54,10 +61,13 @@
           </div>
           <p class="catalog-count" id="lesson-count">72 课</p>
         </div>
-        <label class="search-field">
-          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
-          <input id="lesson-search" type="search" placeholder="搜索课号或标题" autocomplete="off" />
-        </label>
+        <div class="search-row">
+          <label class="search-field">
+            <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6" /><path d="m16 16 4 4" /></svg>
+            <input id="lesson-search" type="search" placeholder="搜索课号或标题" autocomplete="off" />
+          </label>
+          <button id="search-clear" class="text-button" type="button" hidden>清除筛选</button>
+        </div>
         <div class="lesson-table" id="lesson-list"></div>
       </section>
     </main>
@@ -100,30 +110,33 @@
       <div class="dock-progress">
         <input id="seek" class="seek" type="range" min="0" max="0" step="0.01" value="0" aria-label="播放进度" disabled />
       </div>
-      <div class="dock-main">
-        <button id="prev-btn" class="transport-button" type="button" aria-label="上一课" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14L8 12l10-7Z" /><path d="M6 5v14" /></svg>
-        </button>
-        <button id="back-btn" class="transport-button skip-button" type="button" aria-label="后退 5 秒" disabled>5</button>
-        <button id="play-btn" class="play-button" type="button" aria-label="播放" disabled>
-          <span class="play-icon" aria-hidden="true">▶</span>
-        </button>
-        <button id="forward-btn" class="transport-button skip-button" type="button" aria-label="前进 5 秒" disabled>5</button>
-        <button id="next-btn" class="transport-button" type="button" aria-label="下一课" disabled>
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7L6 5Z" /><path d="M18 5v14" /></svg>
-        </button>
-
-        <div class="dock-track">
-          <button id="dock-title" class="dock-title" type="button" aria-label="打开播放页">
+      <div class="dock-content">
+        <div class="dock-meta">
+          <button id="dock-title" class="dock-title" type="button" aria-label="展开播放页">
+            <span class="dock-eyebrow">正在播放</span>
             <span id="dock-lesson">选择一课</span>
-            <span id="dock-time" class="dock-time">0:00 / 0:00</span>
+          </button>
+          <span id="dock-time" class="dock-time">0:00 / 0:00</span>
+        </div>
+
+        <div class="dock-transport">
+          <button id="prev-btn" class="transport-button" type="button" aria-label="上一课" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 5v14L8 12l10-7Z" /><path d="M6 5v14" /></svg>
+          </button>
+          <button id="back-btn" class="transport-button skip-button" type="button" aria-label="后退 5 秒" disabled>−5s</button>
+          <button id="play-btn" class="play-button" type="button" aria-label="播放" disabled>
+            <span class="play-icon" aria-hidden="true">▶</span>
+          </button>
+          <button id="forward-btn" class="transport-button skip-button" type="button" aria-label="前进 5 秒" disabled>+5s</button>
+          <button id="next-btn" class="transport-button" type="button" aria-label="下一课" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5v14l10-7L6 5Z" /><path d="M18 5v14" /></svg>
           </button>
         </div>
 
         <div class="dock-tools">
-          <button id="repeat-btn" class="text-button" type="button" aria-pressed="false" disabled>单句</button>
+          <button id="repeat-btn" class="tool-chip" type="button" aria-pressed="false" disabled>单句循环</button>
           <label class="speed-field">
-            <span class="sr-only">播放速度</span>
+            <span class="tool-caption">倍速</span>
             <select id="speed-select" aria-label="播放速度" disabled>
               <option value="0.5">0.5×</option>
               <option value="0.75">0.75×</option>
@@ -135,28 +148,18 @@
           <label class="source-field">
             <span class="sr-only">音频源</span>
             <select id="source-mode" aria-label="音频源">
-              <option value="remote">在线</option>
-              <option value="local">本地</option>
+              <option value="remote">在线音源</option>
+              <option value="local">本地音源</option>
             </select>
           </label>
         </div>
       </div>
       <div id="dock-audio-status" class="dock-status" role="status" aria-live="polite" hidden>
+        <span class="audio-status-spinner" aria-hidden="true"></span>
         <span id="dock-status-text">音频准备中…</span>
         <button id="dock-status-action" class="text-button" type="button" hidden>重试</button>
       </div>
     </section>
-
-    <nav id="bottom-nav" class="bottom-nav" aria-label="页面导航">
-      <button id="nav-list" type="button" class="active">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-        <span>章节</span>
-      </button>
-      <button id="nav-player" type="button">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14l14-7L5 5Z" /></svg>
-        <span>播放</span>
-      </button>
-    </nav>
 
     <script type="module" src="./app.js"></script>
   </body>
