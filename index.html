@@ -51,7 +51,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=20261220e" />
+    <link rel="stylesheet" href="./styles.css?v=20261220f" />
   </head>
   <body>
     <header class="topbar">
@@ -72,6 +72,11 @@
             <strong>新概念听读</strong>
             <span>New Concept English</span>
           </div>
+        </div>
+        <div id="transcript-toolbar" class="segmented text-options topbar-lang" role="group" aria-label="字幕显示方式" hidden>
+          <button type="button" data-transcript="both" class="active">双语</button>
+          <button type="button" data-transcript="en">英文</button>
+          <button type="button" data-transcript="zh">中文</button>
         </div>
         <div class="header-actions">
           <div class="segmented accent-switch" role="group" aria-label="口音选择">
@@ -147,19 +152,9 @@
           <div class="lesson-hero-meta">
             <p id="current-book" class="catalog-kicker">第一册</p>
             <span id="current-accent-badge" class="meta-pill">UK</span>
-          </div>
-          <h1 id="current-title">选择一课开始</h1>
-        </div>
-
-        <div class="transcript-toolbar">
-          <div class="segmented text-options" role="group" aria-label="字幕显示方式">
-            <button type="button" data-transcript="both" class="active">双语</button>
-            <button type="button" data-transcript="en">英文</button>
-            <button type="button" data-transcript="zh">中文</button>
-          </div>
-          <div class="toolbar-right">
             <span id="cue-progress-pill" class="cue-progress-pill" hidden>0 / 0</span>
           </div>
+          <h1 id="current-title">选择一课开始</h1>
         </div>
 
         <div id="player-audio-status" class="audio-status" role="status" aria-live="polite" hidden>
@@ -254,6 +249,6 @@
       </div>
     </section>
 
-    <script type="module" src="./app.js?v=20261220e"></script>
+    <script type="module" src="./app.js?v=20261220f"></script>
   </body>
 </html>

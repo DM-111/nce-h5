@@ -40,7 +40,7 @@ const elements = {
   audioStatusAction: document.getElementById('player-audio-status-action'),
   audio: document.getElementById('audio'),
   transcriptShell: document.querySelector('.transcript-shell'),
-  transcriptToolbar: document.querySelector('.transcript-toolbar'),
+  transcriptToolbar: document.getElementById('transcript-toolbar'),
   transcript: document.getElementById('transcript'),
   playerDock: document.getElementById('player-dock'),
   seek: document.getElementById('seek'),
@@ -290,6 +290,7 @@ function setView(view) {
   elements.playerView.hidden = view !== 'player';
   elements.headerBack.hidden = view !== 'player';
   elements.brandHeader.hidden = view === 'player';
+  elements.transcriptToolbar.hidden = view !== 'player';
   document.body.classList.toggle('player-open', view === 'player');
   document.querySelector('.topbar').classList.remove('is-hidden');
   renderCurrentHeader();
@@ -622,7 +623,8 @@ window.addEventListener('scroll', () => {
   const currentScrollY = window.scrollY;
   const scrollingDown = currentScrollY > lastScrollY;
   const nearTop = currentScrollY < 24;
-  document.querySelector('.topbar').classList.toggle('is-hidden', scrollingDown && currentScrollY > 90 && !nearTop);
+  const shouldHideTopbar = state.view === 'list' && scrollingDown && currentScrollY > 90 && !nearTop;
+  document.querySelector('.topbar').classList.toggle('is-hidden', shouldHideTopbar);
   lastScrollY = currentScrollY;
   checkActiveCueVisibility();
 }, { passive: true });

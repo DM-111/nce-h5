@@ -408,6 +408,7 @@ html[data-theme="dark"] .theme-button .theme-icon-sun { display: block; }
 .transcript-shell { position: relative; min-height: calc(100vh - 200px); }
 
 .lesson-hero { margin-bottom: 10px; }
+.lesson-hero { margin-bottom: 12px; }
 .lesson-hero-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
 .lesson-hero-meta .catalog-kicker { margin: 0; }
 .meta-pill {
@@ -429,17 +430,10 @@ html[data-theme="dark"] .theme-button .theme-icon-sun { display: block; }
   text-wrap: balance;
 }
 
-.transcript-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
-  transition: opacity 180ms ease;
-}
 .text-options button { min-width: 52px; }
 .cue-progress-pill {
-  padding: 5px 10px;
+  margin-left: auto;
+  padding: 3px 9px;
   border-radius: 999px;
   background: var(--raised);
   color: var(--muted);
@@ -831,8 +825,16 @@ body.is-playing .dock-eq i:nth-child(3) { animation-delay: 440ms; }
 
 @media (max-width: 680px) {
   body.player-open { --dock-space: 124px; }
-  .topbar-inner { height: 48px; padding: 0 14px; }
+  .topbar-inner { height: 48px; padding: 0 12px; gap: 6px; }
   .brand-text span { display: none; }
+  .back-pill { height: 30px; padding: 0 9px 0 6px; font-size: 12px; }
+  .back-pill svg { width: 14px; height: 14px; }
+  .segmented { padding: 2px; }
+  .segmented button { height: 26px; padding: 0 8px; font-size: 11px; }
+  .text-options button { min-width: 38px; }
+  .icon-button { width: 30px; height: 30px; }
+  .icon-button svg { width: 14px; height: 14px; }
+  .header-actions { gap: 6px; }
   .catalog { padding: 14px 12px 18px; }
   .catalog-heading h1 { font-size: 24px; }
   .book-tabs { gap: 6px; }
