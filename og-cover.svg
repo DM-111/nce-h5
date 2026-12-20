@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" fill="none">
+  <rect width="1200" height="630" fill="#F7F5F0"/>
+  <rect x="48" y="48" width="1104" height="534" rx="32" fill="#FFFFFF" stroke="#E5E0D5" stroke-width="2"/>
+  <g transform="translate(110, 128)">
+    <rect width="88" height="88" rx="22" fill="#1A1916"/>
+    <path d="M22 27.5c0-3 2.5-5.5 5.5-5.5H40c3 0 5.5 2.5 5.5 5.5v34.4c0-2.3-1.8-4.1-4.1-4.1H27.5c-3 0-5.5 2.5-5.5 5.5V27.5Z" stroke="#F7F5F0" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M66 27.5c0-3-2.5-5.5-5.5-5.5H48c-3 0-5.5 2.5-5.5 5.5v34.4c0-2.3 1.8-4.1 4.1-4.1h13.9c3 0 5.5 2.5 5.5 5.5V27.5Z" stroke="#F7F5F0" stroke-width="4.2" stroke-linejoin="round"/>
+    <path d="M30 34h8.5M30 44h8.5" stroke="#E5984B" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="M53.5 33v13.5M59.5 37v5.5" stroke="#E5984B" stroke-width="4.2" stroke-linecap="round"/>
+  </g>
+  <text x="224" y="168" fill="#C46224" font-family="Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="22" font-weight="600" letter-spacing="3">NEW CONCEPT ENGLISH</text>
+  <text x="224" y="214" fill="#1A1916" font-family="PingFang SC, Inter, sans-serif" font-size="44" font-weight="600">新概念听读</text>
+  <text x="110" y="308" fill="#1A1916" font-family="PingFang SC, Inter, sans-serif" font-size="52" font-weight="600">新概念英语 1–4 册在线听读</text>
+  <text x="110" y="366" fill="#625E55" font-family="PingFang SC, Inter, sans-serif" font-size="26">英音 / 美音切换 · 中英双语左右对照 · 逐句高亮 · 单句循环精听</text>
+  <g transform="translate(110, 434)">
+    <rect width="144" height="52" rx="26" fill="#1A1916"/>
+    <text x="72" y="33" text-anchor="middle" fill="#F7F5F0" font-family="PingFang SC, Inter, sans-serif" font-size="20" font-weight="500">第一册 – 四册</text>
+    <rect x="164" width="144" height="52" rx="26" fill="#FBF3EC" stroke="#E5984B" stroke-width="1.5"/>
+    <text x="236" y="33" text-anchor="middle" fill="#C46224" font-family="PingFang SC, Inter, sans-serif" font-size="20" font-weight="600">UK / US 双音</text>
+    <rect x="328" width="168" height="52" rx="26" fill="#EDE9E0"/>
+    <text x="412" y="33" text-anchor="middle" fill="#1A1916" font-family="PingFang SC, Inter, sans-serif" font-size="20" font-weight="500">双语左右分栏</text>
+    <rect x="516" width="144" height="52" rx="26" fill="#EDE9E0"/>
+    <text x="588" y="33" text-anchor="middle" fill="#1A1916" font-family="PingFang SC, Inter, sans-serif" font-size="20" font-weight="500">0.5×–1.5× 倍速</text>
+  </g>
+</svg>

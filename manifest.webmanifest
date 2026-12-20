@@ -1,0 +1,23 @@
+{
+  "name": "新概念听读 — 新概念英语 1–4 册在线学习",
+  "short_name": "新概念听读",
+  "description": "在线学习新概念英语 1–4 册，支持英音/美音切换、中英双语左右对照同步字幕、单句循环与倍速精听。",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#f7f5f0",
+  "lang": "zh-CN",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ]
+}

@@ -28,13 +28,10 @@ const elements = {
   resumeMeta: document.getElementById('resume-meta'),
   lessonSearch: document.getElementById('lesson-search'),
   searchClear: document.getElementById('search-clear'),
-  favFilterBtn: document.getElementById('fav-filter-btn'),
-  favFilterCount: document.getElementById('fav-filter-count'),
   lessonList: document.getElementById('lesson-list'),
   currentBook: document.getElementById('current-book'),
   currentAccentBadge: document.getElementById('current-accent-badge'),
   currentTitle: document.getElementById('current-title'),
-  favorite: document.getElementById('favorite-btn'),
   tabButtons: [...document.querySelectorAll('[data-transcript]')],
   cueProgressPill: document.getElementById('cue-progress-pill'),
   follow: document.getElementById('follow-btn'),
@@ -77,8 +74,6 @@ const state = {
   transcriptView: 'both',
   sourceMode: 'remote',
   repeat: false,
-  onlyFavorites: false,
-  favorites: new Set(),
   following: true,
   seeking: false,
   speed: 1,
@@ -97,7 +92,6 @@ function loadState() {
     if (saved.transcriptView) state.transcriptView = saved.transcriptView;
     if (saved.sourceMode === 'local' || saved.sourceMode === 'remote') state.sourceMode = saved.sourceMode;
     state.speed = typeof saved.speed === 'number' && [0.5, 0.75, 1, 1.25, 1.5].includes(saved.speed) ? saved.speed : 1;
-    if (Array.isArray(saved.favorites)) state.favorites = new Set(saved.favorites);
   } catch {
     // Ignore malformed local state.
   }
@@ -111,7 +105,6 @@ function saveState() {
     transcriptView: state.transcriptView,
     sourceMode: state.sourceMode,
     speed: Number(elements.speed.value),
-    favorites: [...state.favorites],
   }));
 }
 
@@ -153,10 +146,6 @@ function currentUnit() {
 
 function currentLessonIndex() {
   return currentUnits().findIndex((unit) => unit.id === state.lessonId);
-}
-
-function favoriteKey(unit) {
-  return `${state.accent}:${state.bookId}:${unit.id}`;
 }
 
 function encodedCdnPath(path) {
@@ -256,38 +245,25 @@ function renderResumeCard() {
 function renderLessonList() {
   const query = elements.lessonSearch.value.trim().toLowerCase();
   const units = currentUnits();
-  const favCountInBook = units.filter((unit) => state.favorites.has(favoriteKey(unit))).length;
-
-  elements.favFilterCount.textContent = String(favCountInBook);
-  elements.favFilterCount.hidden = favCountInBook === 0;
-  elements.favFilterBtn.setAttribute('aria-pressed', String(state.onlyFavorites));
-
-  const filtered = units.filter((unit) => {
-    if (state.onlyFavorites && !state.favorites.has(favoriteKey(unit))) return false;
-    if (query && !`${unit.id} ${unit.title}`.toLowerCase().includes(query)) return false;
-    return true;
-  });
+  const filtered = query
+    ? units.filter((unit) => `${unit.id} ${unit.title}`.toLowerCase().includes(query))
+    : units;
 
   const idx = bookIndex(state.bookId);
   elements.bookLabel.textContent = `BOOK ${idx + 1}`;
   elements.bookTitle.textContent = BOOK_NAMES[idx];
   elements.bookSubtitle.textContent = BOOK_SUBTITLES[idx];
-  elements.lessonCount.textContent = query || state.onlyFavorites ? `${filtered.length} / ${units.length} 课` : `${units.length} 课`;
+  elements.lessonCount.textContent = query ? `${filtered.length} / ${units.length} 课` : `${units.length} 课`;
   elements.searchClear.hidden = !query;
 
   elements.lessonList.innerHTML = filtered.map((unit) => {
     const isActive = unit.id === state.lessonId;
-    const marked = state.favorites.has(favoriteKey(unit));
-    return `<div class="lesson-row${isActive ? ' active' : ''}">
-      <button type="button" class="lesson-main" data-lesson="${escapeHtml(unit.id)}">
-        <span class="lesson-number">${escapeHtml(unit.id)}</span>
-        <span class="lesson-title">${escapeHtml(unit.title)}</span>
-      </button>
-      <button type="button" class="lesson-fav-btn${marked ? ' active' : ''}" data-fav="${escapeHtml(unit.id)}" aria-label="${marked ? '取消收藏' : '收藏'}">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.6-9C.9 8.2 2.9 4.5 6.6 4.5c2.1 0 4 1.1 5.4 2.8 1.4-1.7 3.3-2.8 5.4-2.8 3.7 0 5.7 3.7 4.2 7-2.1 4.3-9.6 9-9.6 9Z" /></svg>
-      </button>
-    </div>`;
-  }).join('') || `<div class="loading-state">${state.onlyFavorites ? '本册还没有收藏课程' : '没有匹配的课程'}</div>`;
+    return `<button type="button" class="lesson-row${isActive ? ' active' : ''}" data-lesson="${escapeHtml(unit.id)}">
+      <span class="lesson-number">${escapeHtml(unit.id)}</span>
+      <span class="lesson-title">${escapeHtml(unit.title)}</span>
+      <span class="lesson-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" /></svg></span>
+    </button>`;
+  }).join('') || '<div class="loading-state">没有匹配的课程</div>';
 
   renderResumeCard();
 }
@@ -298,12 +274,9 @@ function renderCurrentHeader() {
   elements.currentBook.textContent = BOOK_NAMES[bookIndex(state.bookId)];
   elements.currentAccentBadge.textContent = state.accent.toUpperCase();
   elements.currentTitle.textContent = unit ? `${unit.id} · ${unit.title}` : '选择一课开始';
-  elements.favorite.hidden = !unit || state.view !== 'player';
-  if (unit) {
-    const marked = state.favorites.has(favoriteKey(unit));
-    elements.favorite.classList.toggle('active', marked);
-    elements.favorite.setAttribute('aria-label', marked ? '取消收藏' : '收藏当前课');
-  }
+  document.title = unit && state.view === 'player'
+    ? `${unit.id} · ${unit.title} — 新概念听读`
+    : '新概念听读 — 新概念英语 1–4 册在线听读与双语同步字幕';
 
   elements.dockLesson.textContent = unit ? `${unit.id} · ${unit.title}` : '选择一课';
   elements.playerDock.hidden = !unit;
@@ -668,27 +641,11 @@ elements.searchClear.addEventListener('click', () => {
   renderLessonList();
   elements.lessonSearch.focus();
 });
-elements.favFilterBtn.addEventListener('click', () => {
-  state.onlyFavorites = !state.onlyFavorites;
-  renderLessonList();
-});
 elements.resumeCard.addEventListener('click', () => {
   if (state.lessonId) setView('player');
 });
 
 elements.lessonList.addEventListener('click', (event) => {
-  const favBtn = event.target.closest('[data-fav]');
-  if (favBtn) {
-    const unit = currentUnits().find((item) => item.id === favBtn.dataset.fav);
-    if (!unit) return;
-    const key = favoriteKey(unit);
-    if (state.favorites.has(key)) state.favorites.delete(key);
-    else state.favorites.add(key);
-    saveState();
-    renderLessonList();
-    renderCurrentHeader();
-    return;
-  }
   const lessonBtn = event.target.closest('[data-lesson]');
   if (lessonBtn) openLesson(lessonBtn.dataset.lesson);
 });
@@ -767,17 +724,6 @@ elements.follow.addEventListener('click', () => {
   state.following = true;
   elements.follow.hidden = true;
   if (state.activeIndex >= 0) highlightCue(state.activeIndex, true);
-});
-
-elements.favorite.addEventListener('click', () => {
-  const unit = currentUnit();
-  if (!unit) return;
-  const key = favoriteKey(unit);
-  if (state.favorites.has(key)) state.favorites.delete(key);
-  else state.favorites.add(key);
-  saveState();
-  renderLessonList();
-  renderCurrentHeader();
 });
 
 for (const button of elements.tabButtons) {
