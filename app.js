@@ -391,10 +391,10 @@ function renderCues() {
   }
   elements.cueProgressPill.hidden = false;
   setTranscript(state.cues.map((cue, index) => `
-    <button type="button" class="cue-row" data-cue="${index}">
-      <span class="cue-header">
+    <button type="button" class="cue-row${cue.zh ? '' : ' no-zh'}" data-cue="${index}">
+      <span class="cue-meta">
         <span class="cue-time">${cue.time}</span>
-        <span class="cue-loop-tag">循环中</span>
+        <span class="cue-loop-tag">循环</span>
       </span>
       <span class="cue-en">${escapeHtml(cue.en)}</span>
       ${cue.zh ? `<span class="cue-zh">${escapeHtml(cue.zh)}</span>` : ''}
