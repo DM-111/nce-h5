@@ -2,29 +2,41 @@ const CDN_BASE = 'https://cdn.jsdelivr.net/gh/wychl/nce@main/';
 const REMOTE_BASE = 'https://raw.githubusercontent.com/wychl/nce/main/';
 const LOCAL_BASE = './assets/';
 const BOOK_NAMES = ['第一册', '第二册', '第三册', '第四册'];
+const BOOK_SUBTITLES = [
+  'First Things First · 英语初阶',
+  'Practice and Progress · 实践与进步',
+  'Developing Skills · 培养技能',
+  'Fluency in English · 流利英语',
+];
 const STORAGE_KEY = 'nce-h5-state';
 const THEME_KEY = '{{SECRET_jqiu4k3j}}';
 
 const elements = {
   headerBack: document.getElementById('header-back'),
+  brandHeader: document.getElementById('brand-header'),
   themeToggle: document.getElementById('theme-toggle'),
-  themeLabel: document.getElementById('theme-label'),
-  moreToggle: document.getElementById('more-toggle'),
-  moreMenu: document.getElementById('more-menu'),
-  bookSelect: document.getElementById('book-select'),
+  bookTabs: [...document.querySelectorAll('[data-book]')],
   accentButtons: [...document.querySelectorAll('[data-accent]')],
   listView: document.getElementById('list-view'),
   playerView: document.getElementById('player-view'),
   bookLabel: document.getElementById('book-label'),
   bookTitle: document.getElementById('book-title'),
+  bookSubtitle: document.getElementById('book-subtitle'),
   lessonCount: document.getElementById('lesson-count'),
+  resumeCard: document.getElementById('resume-card'),
+  resumeTitle: document.getElementById('resume-title'),
+  resumeMeta: document.getElementById('resume-meta'),
   lessonSearch: document.getElementById('lesson-search'),
   searchClear: document.getElementById('search-clear'),
+  favFilterBtn: document.getElementById('fav-filter-btn'),
+  favFilterCount: document.getElementById('fav-filter-count'),
   lessonList: document.getElementById('lesson-list'),
   currentBook: document.getElementById('current-book'),
+  currentAccentBadge: document.getElementById('current-accent-badge'),
   currentTitle: document.getElementById('current-title'),
   favorite: document.getElementById('favorite-btn'),
   tabButtons: [...document.querySelectorAll('[data-transcript]')],
+  cueProgressPill: document.getElementById('cue-progress-pill'),
   follow: document.getElementById('follow-btn'),
   audioStatus: document.getElementById('player-audio-status'),
   audioStatusText: document.getElementById('player-audio-status-text'),
@@ -34,16 +46,18 @@ const elements = {
   transcriptToolbar: document.querySelector('.transcript-toolbar'),
   transcript: document.getElementById('transcript'),
   playerDock: document.getElementById('player-dock'),
-  dockProgress: document.querySelector('.dock-progress'),
   seek: document.getElementById('seek'),
   prev: document.getElementById('prev-btn'),
   back: document.getElementById('back-btn'),
   play: document.getElementById('play-btn'),
+  miniPlay: document.getElementById('mini-play-btn'),
   forward: document.getElementById('forward-btn'),
   next: document.getElementById('next-btn'),
   dockTitle: document.getElementById('dock-title'),
   dockLesson: document.getElementById('dock-lesson'),
   dockTime: document.getElementById('dock-time'),
+  dockCurrentTime: document.getElementById('dock-current-time'),
+  dockDurationTime: document.getElementById('dock-duration-time'),
   repeat: document.getElementById('repeat-btn'),
   speed: document.getElementById('speed-select'),
   sourceMode: document.getElementById('source-mode'),
@@ -63,9 +77,11 @@ const state = {
   transcriptView: 'both',
   sourceMode: 'remote',
   repeat: false,
+  onlyFavorites: false,
   favorites: new Set(),
   following: true,
   seeking: false,
+  speed: 1,
   loadToken: 0,
   audioStatus: 'idle',
   audioTimer: null,
@@ -99,24 +115,24 @@ function saveState() {
   }));
 }
 
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f7f5f0' : '#0e0e0d');
+  elements.themeToggle.setAttribute('aria-label', theme === 'light' ? '切换深色模式' : '切换浅色模式');
+}
+
 function loadTheme() {
   let theme = localStorage.getItem(THEME_KEY);
   if (theme !== 'dark' && theme !== 'light') {
-    theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+    theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
   }
-  document.documentElement.dataset.theme = theme;
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f3f1eb' : '#080807');
-  elements.themeToggle.setAttribute('aria-label', theme === 'light' ? '切换深色模式' : '切换浅色模式');
-  elements.themeLabel.textContent = theme === 'light' ? '切换深色模式' : '切换浅色模式';
+  applyTheme(theme);
 }
 
 function toggleTheme() {
   const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
-  document.documentElement.dataset.theme = theme;
   localStorage.setItem(THEME_KEY, theme);
-  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f3f1eb' : '#080807');
-  elements.themeToggle.setAttribute('aria-label', theme === 'light' ? '切换深色模式' : '切换浅色模式');
-  elements.themeLabel.textContent = theme === 'light' ? '切换深色模式' : '切换浅色模式';
+  applyTheme(theme);
 }
 
 function bookIndex(bookId) {
@@ -178,6 +194,7 @@ function parseLrc(raw) {
     const en = parts[0]?.trim() || '';
     const zh = parts.length > 1 ? parts.slice(1).join('|').trim() : '';
     if (!en && !zh) continue;
+
     for (const stamp of stamps) {
       const minutes = Number(stamp[1]);
       const seconds = Number(stamp[2]);
@@ -211,8 +228,12 @@ function escapeHtml(value) {
   })[character]);
 }
 
-function renderBookSelect() {
-  elements.bookSelect.value = state.bookId;
+function renderBookTabs() {
+  for (const tab of elements.bookTabs) {
+    const active = tab.dataset.book === state.bookId;
+    tab.classList.toggle('active', active);
+    tab.setAttribute('aria-selected', String(active));
+  }
 }
 
 function renderAccents() {
@@ -221,36 +242,67 @@ function renderAccents() {
   }
 }
 
+function renderResumeCard() {
+  const unit = currentUnit();
+  if (!unit) {
+    elements.resumeCard.hidden = true;
+    return;
+  }
+  elements.resumeCard.hidden = false;
+  elements.resumeTitle.textContent = `${unit.id} · ${unit.title}`;
+  elements.resumeMeta.textContent = `${BOOK_NAMES[bookIndex(state.bookId)]} · ${state.accent.toUpperCase()}`;
+}
+
 function renderLessonList() {
   const query = elements.lessonSearch.value.trim().toLowerCase();
   const units = currentUnits();
-  const filtered = units.filter((unit) => `${unit.id} ${unit.title}`.toLowerCase().includes(query));
-  elements.bookLabel.textContent = `BOOK ${bookIndex(state.bookId) + 1}`;
-  elements.bookTitle.textContent = BOOK_NAMES[bookIndex(state.bookId)];
-  elements.lessonCount.textContent = query ? `找到 ${filtered.length} 课` : `${units.length} 课`;
+  const favCountInBook = units.filter((unit) => state.favorites.has(favoriteKey(unit))).length;
+
+  elements.favFilterCount.textContent = String(favCountInBook);
+  elements.favFilterCount.hidden = favCountInBook === 0;
+  elements.favFilterBtn.setAttribute('aria-pressed', String(state.onlyFavorites));
+
+  const filtered = units.filter((unit) => {
+    if (state.onlyFavorites && !state.favorites.has(favoriteKey(unit))) return false;
+    if (query && !`${unit.id} ${unit.title}`.toLowerCase().includes(query)) return false;
+    return true;
+  });
+
+  const idx = bookIndex(state.bookId);
+  elements.bookLabel.textContent = `BOOK ${idx + 1}`;
+  elements.bookTitle.textContent = BOOK_NAMES[idx];
+  elements.bookSubtitle.textContent = BOOK_SUBTITLES[idx];
+  elements.lessonCount.textContent = query || state.onlyFavorites ? `${filtered.length} / ${units.length} 课` : `${units.length} 课`;
   elements.searchClear.hidden = !query;
+
   elements.lessonList.innerHTML = filtered.map((unit) => {
     const isActive = unit.id === state.lessonId;
-    const marked = state.favorites.has(favoriteKey(unit)) ? '♥' : '';
-    return `<button type="button" class="lesson-row${isActive ? ' active' : ''}" data-lesson="${escapeHtml(unit.id)}">
-      <span class="lesson-number">${escapeHtml(unit.id)}</span>
-      <span class="lesson-title">${escapeHtml(unit.title)}</span>
-      <span class="lesson-favorite">${marked}</span>
-      <span class="lesson-arrow" aria-hidden="true">→</span>
-    </button>`;
-  }).join('') || '<div class="loading-state">没有匹配的课程</div>';
+    const marked = state.favorites.has(favoriteKey(unit));
+    return `<div class="lesson-row${isActive ? ' active' : ''}">
+      <button type="button" class="lesson-main" data-lesson="${escapeHtml(unit.id)}">
+        <span class="lesson-number">${escapeHtml(unit.id)}</span>
+        <span class="lesson-title">${escapeHtml(unit.title)}</span>
+      </button>
+      <button type="button" class="lesson-fav-btn${marked ? ' active' : ''}" data-fav="${escapeHtml(unit.id)}" aria-label="${marked ? '取消收藏' : '收藏'}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.5-4.7-9.6-9C.9 8.2 2.9 4.5 6.6 4.5c2.1 0 4 1.1 5.4 2.8 1.4-1.7 3.3-2.8 5.4-2.8 3.7 0 5.7 3.7 4.2 7-2.1 4.3-9.6 9-9.6 9Z" /></svg>
+      </button>
+    </div>`;
+  }).join('') || `<div class="loading-state">${state.onlyFavorites ? '本册还没有收藏课程' : '没有匹配的课程'}</div>`;
+
+  renderResumeCard();
 }
 
 function renderCurrentHeader() {
   const unit = currentUnit();
   const index = currentLessonIndex();
   elements.currentBook.textContent = BOOK_NAMES[bookIndex(state.bookId)];
+  elements.currentAccentBadge.textContent = state.accent.toUpperCase();
   elements.currentTitle.textContent = unit ? `${unit.id} · ${unit.title}` : '选择一课开始';
-  elements.favorite.hidden = !unit;
+  elements.favorite.hidden = !unit || state.view !== 'player';
   if (unit) {
     const marked = state.favorites.has(favoriteKey(unit));
-    elements.favorite.textContent = marked ? '♥' : '♡';
     elements.favorite.classList.toggle('active', marked);
+    elements.favorite.setAttribute('aria-label', marked ? '取消收藏' : '收藏当前课');
   }
 
   elements.dockLesson.textContent = unit ? `${unit.id} · ${unit.title}` : '选择一课';
@@ -264,9 +316,13 @@ function setView(view) {
   elements.listView.hidden = view !== 'list';
   elements.playerView.hidden = view !== 'player';
   elements.headerBack.hidden = view !== 'player';
+  elements.brandHeader.hidden = view === 'player';
   document.body.classList.toggle('player-open', view === 'player');
   document.querySelector('.topbar').classList.remove('is-hidden');
-  elements.transcriptToolbar.classList.remove('is-hidden');
+  renderCurrentHeader();
+  if (view === 'list') {
+    elements.follow.hidden = true;
+  }
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -308,12 +364,15 @@ function resetPlayer() {
   elements.seek.value = '0';
   elements.seek.style.setProperty('--progress', '0%');
   elements.dockTime.textContent = '0:00 / 0:00';
+  elements.dockCurrentTime.textContent = '0:00';
+  elements.dockDurationTime.textContent = '0:00';
+  elements.cueProgressPill.hidden = true;
   elements.follow.hidden = true;
   setAudioStatus('idle');
 }
 
 function setControlsDisabled(disabled) {
-  for (const button of [elements.play, elements.back, elements.forward, elements.prev, elements.next, elements.repeat, elements.speed]) {
+  for (const button of [elements.play, elements.miniPlay, elements.back, elements.forward, elements.prev, elements.next, elements.repeat, elements.speed]) {
     button.disabled = disabled;
   }
   elements.seek.disabled = disabled;
@@ -326,16 +385,19 @@ function setTranscript(html) {
 
 function renderCues() {
   if (!state.cues.length) {
+    elements.cueProgressPill.hidden = true;
     setTranscript('<div class="loading-state">暂时没有找到同步字幕</div>');
     return;
   }
+  elements.cueProgressPill.hidden = false;
   setTranscript(state.cues.map((cue, index) => `
     <button type="button" class="cue-row" data-cue="${index}">
-      <span class="cue-time">${cue.time}</span>
-      <span class="cue-text">
-        <span class="cue-en">${escapeHtml(cue.en)}</span>
-        ${cue.zh ? `<span class="cue-zh">${escapeHtml(cue.zh)}</span>` : ''}
+      <span class="cue-header">
+        <span class="cue-time">${cue.time}</span>
+        <span class="cue-loop-tag">循环中</span>
       </span>
+      <span class="cue-en">${escapeHtml(cue.en)}</span>
+      ${cue.zh ? `<span class="cue-zh">${escapeHtml(cue.zh)}</span>` : ''}
     </button>
   `).join(''));
   highlightCue(0, false);
@@ -344,12 +406,13 @@ function renderCues() {
 function highlightCue(index, scroll = true) {
   if (!state.cues.length) return;
   const nextIndex = Math.max(0, Math.min(index, state.cues.length - 1));
+  elements.cueProgressPill.textContent = `${nextIndex + 1} / ${state.cues.length}`;
   if (state.activeIndex === nextIndex && !scroll) return;
   elements.transcript.querySelector('.cue-row.active')?.classList.remove('active');
   const next = elements.transcript.querySelector(`[data-cue="${nextIndex}"]`);
   next?.classList.add('active');
   state.activeIndex = nextIndex;
-  if (scroll && next && state.following) {
+  if (scroll && next && state.following && state.view === 'player') {
     next.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }
 }
@@ -362,12 +425,7 @@ function cueIndexAt(time) {
     if (state.cues[middle].start <= time) low = middle + 1;
     else high = middle - 1;
   }
-  return high;
-}
-
-function setMoreMenu(open) {
-  elements.moreMenu.hidden = !open;
-  elements.moreToggle.setAttribute('aria-expanded', String(open));
+  return Math.max(0, high);
 }
 
 function waitForAudio(token, unit) {
@@ -444,7 +502,6 @@ function openLesson(lessonId) {
   state.loadToken += 1;
   saveState();
   renderLessonList();
-  renderCurrentHeader();
   resetPlayer();
   setView('player');
 
@@ -453,6 +510,7 @@ function openLesson(lessonId) {
   loadAudio(unit, token);
   loadTranscriptWithFallback(unit, token);
   setControlsDisabled(false);
+  renderCurrentHeader();
   elements.speed.value = String(state.speed || 1);
   elements.audio.playbackRate = state.speed || 1;
 }
@@ -483,22 +541,41 @@ function retryAudio() {
 
 function updatePlayIcon() {
   const playing = !elements.audio.paused && !elements.audio.ended;
-  elements.play.classList.toggle('playing', playing);
-  elements.play.setAttribute('aria-label', playing ? '暂停' : '播放');
-  elements.play.querySelector('.play-icon').textContent = playing ? '❚❚' : '▶';
+  document.body.classList.toggle('is-playing', playing);
+  for (const btn of [elements.play, elements.miniPlay]) {
+    btn.classList.toggle('playing', playing);
+    btn.setAttribute('aria-label', playing ? '暂停' : '播放');
+  }
 }
 
 function updateTime() {
   const duration = elements.audio.duration;
   const time = elements.audio.currentTime;
   const progress = duration ? (time / duration) * 100 : 0;
-  if (Number.isFinite(duration) && duration > 0 && elements.seek.max !== String(duration)) elements.seek.max = String(duration);
-  elements.dockTime.textContent = `${formatTime(time)} / ${formatTime(duration)}`;
+
+  if (Number.isFinite(duration) && duration > 0 && elements.seek.max !== String(duration)) {
+    elements.seek.max = String(duration);
+  }
+
+  const formattedCurrent = formatTime(time);
+  const formattedDuration = formatTime(duration);
+  elements.dockTime.textContent = `${formattedCurrent} / ${formattedDuration}`;
+  elements.dockCurrentTime.textContent = formattedCurrent;
+  elements.dockDurationTime.textContent = formattedDuration;
+
   if (!state.seeking) {
     elements.seek.value = String(time);
     elements.seek.style.setProperty('--progress', `${progress}%`);
   }
+
   if (state.cues.length) {
+    if (state.repeat && state.activeIndex >= 0 && !state.seeking) {
+      const activeCue = state.cues[state.activeIndex];
+      if (activeCue && time >= activeCue.end - 0.08) {
+        seekTo(activeCue.start);
+        return;
+      }
+    }
     const nextIndex = cueIndexAt(time);
     if (nextIndex !== state.activeIndex) highlightCue(nextIndex, true);
   }
@@ -528,9 +605,8 @@ function changeBook(bookId) {
   state.lessonId = null;
   state.loadToken += 1;
   saveState();
-  renderBookSelect();
+  renderBookTabs();
   renderLessonList();
-  renderCurrentHeader();
   resetPlayer();
   setTranscript('<div class="empty-state"><div class="empty-glyph" aria-hidden="true">≋</div><p>选择一课开始</p><span>跟随音频，逐句高亮</span></div>');
   setView('list');
@@ -544,51 +620,77 @@ function changeAccent(accent) {
   saveState();
   renderAccents();
   renderLessonList();
-  renderCurrentHeader();
   resetPlayer();
   setTranscript('<div class="empty-state"><div class="empty-glyph" aria-hidden="true">≋</div><p>已切换口音</p><span>从列表中选择一课</span></div>');
   setView('list');
 }
 
+function checkActiveCueVisibility() {
+  if (state.view !== 'player' || !state.cues.length) return;
+  const active = elements.transcript.querySelector('.cue-row.active');
+  if (!active) return;
+  const rect = active.getBoundingClientRect();
+  const visibleTop = 64;
+  const visibleBottom = window.innerHeight - 150;
+  const inView = rect.bottom > visibleTop && rect.top < visibleBottom;
+  if (inView) {
+    state.following = true;
+    elements.follow.hidden = true;
+  } else {
+    state.following = false;
+    elements.follow.hidden = false;
+  }
+}
+
 elements.themeToggle.addEventListener('click', toggleTheme);
-elements.moreToggle.addEventListener('click', () => setMoreMenu(elements.moreMenu.hidden));
-document.addEventListener('click', (event) => {
-  if (!elements.moreMenu.hidden && !event.target.closest('.header-actions')) setMoreMenu(false);
-});
-document.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') setMoreMenu(false);
-});
 
 let lastScrollY = window.scrollY;
 window.addEventListener('scroll', () => {
   const currentScrollY = window.scrollY;
   const scrollingDown = currentScrollY > lastScrollY;
   const nearTop = currentScrollY < 24;
-  document.querySelector('.topbar').classList.toggle('is-hidden', scrollingDown && currentScrollY > 80 && !nearTop);
-  if (state.view === 'player') {
-    elements.transcriptToolbar.classList.toggle('is-hidden', scrollingDown && currentScrollY > 120 && !nearTop);
-  } else {
-    elements.transcriptToolbar.classList.remove('is-hidden');
-  }
+  document.querySelector('.topbar').classList.toggle('is-hidden', scrollingDown && currentScrollY > 90 && !nearTop);
   lastScrollY = currentScrollY;
+  checkActiveCueVisibility();
 }, { passive: true });
 
-elements.bookSelect.addEventListener('change', () => changeBook(elements.bookSelect.value));
-for (const button of elements.accentButtons) {
-  button.addEventListener('click', () => {
-    setMoreMenu(false);
-    changeAccent(button.dataset.accent);
-  });
+for (const tab of elements.bookTabs) {
+  tab.addEventListener('click', () => changeBook(tab.dataset.book));
 }
+
+for (const button of elements.accentButtons) {
+  button.addEventListener('click', () => changeAccent(button.dataset.accent));
+}
+
 elements.lessonSearch.addEventListener('input', renderLessonList);
 elements.searchClear.addEventListener('click', () => {
   elements.lessonSearch.value = '';
   renderLessonList();
   elements.lessonSearch.focus();
 });
+elements.favFilterBtn.addEventListener('click', () => {
+  state.onlyFavorites = !state.onlyFavorites;
+  renderLessonList();
+});
+elements.resumeCard.addEventListener('click', () => {
+  if (state.lessonId) setView('player');
+});
+
 elements.lessonList.addEventListener('click', (event) => {
-  const button = event.target.closest('[data-lesson]');
-  if (button) openLesson(button.dataset.lesson);
+  const favBtn = event.target.closest('[data-fav]');
+  if (favBtn) {
+    const unit = currentUnits().find((item) => item.id === favBtn.dataset.fav);
+    if (!unit) return;
+    const key = favoriteKey(unit);
+    if (state.favorites.has(key)) state.favorites.delete(key);
+    else state.favorites.add(key);
+    saveState();
+    renderLessonList();
+    renderCurrentHeader();
+    return;
+  }
+  const lessonBtn = event.target.closest('[data-lesson]');
+  if (lessonBtn) openLesson(lessonBtn.dataset.lesson);
 });
 
 elements.headerBack.addEventListener('click', () => setView('list'));
@@ -596,17 +698,22 @@ elements.dockTitle.addEventListener('click', () => setView('player'));
 elements.prev.addEventListener('click', () => showAdjacentLesson(-1));
 elements.next.addEventListener('click', () => showAdjacentLesson(1));
 elements.play.addEventListener('click', togglePlay);
+elements.miniPlay.addEventListener('click', togglePlay);
 elements.back.addEventListener('click', () => seekTo(elements.audio.currentTime - 5));
 elements.forward.addEventListener('click', () => seekTo(elements.audio.currentTime + 5));
+
 elements.repeat.addEventListener('click', () => {
   state.repeat = !state.repeat;
   elements.repeat.setAttribute('aria-pressed', String(state.repeat));
+  document.body.classList.toggle('repeat-on', state.repeat);
 });
+
 elements.speed.addEventListener('change', () => {
   state.speed = Number(elements.speed.value);
   elements.audio.playbackRate = state.speed;
   saveState();
 });
+
 elements.audioStatusAction.addEventListener('click', retryAudio);
 elements.dockStatusAction.addEventListener('click', retryAudio);
 
@@ -614,7 +721,9 @@ elements.seek.addEventListener('pointerdown', () => { state.seeking = true; });
 elements.seek.addEventListener('input', () => {
   const time = Number(elements.seek.value);
   const progress = elements.audio.duration ? (time / elements.audio.duration) * 100 : 0;
-  elements.dockTime.textContent = `${formatTime(time)} / ${formatTime(elements.audio.duration)}`;
+  const formatted = formatTime(time);
+  elements.dockTime.textContent = `${formatted} / ${formatTime(elements.audio.duration)}`;
+  elements.dockCurrentTime.textContent = formatted;
   elements.seek.style.setProperty('--progress', `${progress}%`);
 });
 elements.seek.addEventListener('change', () => {
@@ -649,17 +758,11 @@ elements.transcript.addEventListener('click', (event) => {
   elements.follow.hidden = true;
   highlightCue(index, true);
   seekTo(state.cues[index].start);
+  if (elements.audio.paused) {
+    elements.audio.play().catch(() => {});
+  }
 });
-elements.transcript.addEventListener('scroll', () => {
-  if (!state.cues.length) return;
-  const active = elements.transcript.querySelector('.cue-row.active');
-  if (!active) return;
-  const bounds = elements.transcript.getBoundingClientRect();
-  const row = active.getBoundingClientRect();
-  if (row.bottom > bounds.top + 40 && row.top < bounds.bottom - 40) return;
-  state.following = false;
-  elements.follow.hidden = false;
-}, { passive: true });
+
 elements.follow.addEventListener('click', () => {
   state.following = true;
   elements.follow.hidden = true;
@@ -689,8 +792,25 @@ for (const button of elements.tabButtons) {
 elements.sourceMode.addEventListener('change', () => {
   state.sourceMode = elements.sourceMode.value;
   saveState();
-  elements.audioSourceIndex = 0;
+  state.audioSourceIndex = 0;
   if (state.lessonId) openLesson(state.lessonId);
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.target.matches('input, select, textarea')) return;
+  if (!currentUnit()) return;
+  if (event.code === 'Space') {
+    event.preventDefault();
+    togglePlay();
+  } else if (event.code === 'ArrowLeft') {
+    event.preventDefault();
+    seekTo(elements.audio.currentTime - 5);
+  } else if (event.code === 'ArrowRight') {
+    event.preventDefault();
+    seekTo(elements.audio.currentTime + 5);
+  } else if (event.key === 'r' || event.key === 'R') {
+    elements.repeat.click();
+  }
 });
 
 async function init() {
@@ -712,10 +832,9 @@ async function init() {
 
   if (!state.catalog.books[state.bookId]) state.bookId = 'NCE1';
   if (!currentUnits().some((unit) => unit.id === state.lessonId)) state.lessonId = null;
-  renderBookSelect();
+  renderBookTabs();
   renderAccents();
   renderLessonList();
-  renderCurrentHeader();
   setView(state.lessonId ? 'player' : 'list');
 
   if (state.lessonId) openLesson(state.lessonId);
