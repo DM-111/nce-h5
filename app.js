@@ -2,9 +2,11 @@ const REMOTE_BASE = 'https://raw.githubusercontent.com/wychl/nce/main/';
 const LOCAL_BASE = './assets/';
 const BOOK_NAMES = ['第一册', '第二册', '第三册', '第四册'];
 const STORAGE_KEY = 'nce-h5-state';
+const THEME_KEY = '{{SECRET_jqiu4k3j}}';
 
 const elements = {
   headerBack: document.getElementById('header-back'),
+  themeToggle: document.getElementById('theme-toggle'),
   bookSelect: document.getElementById('book-select'),
   accentButtons: [...document.querySelectorAll('[data-accent]')],
   listView: document.getElementById('list-view'),
@@ -23,6 +25,8 @@ const elements = {
   audioStatusText: document.getElementById('player-audio-status-text'),
   audioStatusAction: document.getElementById('player-audio-status-action'),
   audio: document.getElementById('audio'),
+  transcriptShell: document.querySelector('.transcript-shell'),
+  transcriptToolbar: document.querySelector('.transcript-toolbar'),
   transcript: document.getElementById('transcript'),
   playerDock: document.getElementById('player-dock'),
   dockProgress: document.querySelector('.dock-progress'),
@@ -73,7 +77,7 @@ function loadState() {
     if (saved.lessonId) state.lessonId = saved.lessonId;
     if (saved.transcriptView) state.transcriptView = saved.transcriptView;
     if (saved.sourceMode === 'local' || saved.sourceMode === 'remote') state.sourceMode = saved.sourceMode;
-    if (typeof saved.speed === 'number' && [0.5, 0.75, 1, 1.25, 1.5].includes(saved.speed)) state.speed = saved.speed;
+    state.speed = typeof saved.speed === 'number' && [0.5, 0.75, 1, 1.25, 1.5].includes(saved.speed) ? saved.speed : 1;
     if (Array.isArray(saved.favorites)) state.favorites = new Set(saved.favorites);
   } catch {
     // Ignore malformed local state.
@@ -90,6 +94,24 @@ function saveState() {
     speed: Number(elements.speed.value),
     favorites: [...state.favorites],
   }));
+}
+
+function loadTheme() {
+  let theme = localStorage.getItem(THEME_KEY);
+  if (theme !== 'dark' && theme !== 'light') {
+    theme = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  }
+  document.documentElement.dataset.theme = theme;
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f3f1eb' : '#080807');
+  elements.themeToggle.setAttribute('aria-label', theme === 'light' ? '切换深色模式' : '切换浅色模式');
+}
+
+function toggleTheme() {
+  const theme = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem(THEME_KEY, theme);
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'light' ? '#f3f1eb' : '#080807');
+  elements.themeToggle.setAttribute('aria-label', theme === 'light' ? '切换深色模式' : '切换浅色模式');
 }
 
 function bookIndex(bookId) {
@@ -227,6 +249,8 @@ function setView(view) {
   elements.navPlayer.classList.toggle('active', view === 'player');
   elements.navPlayer.disabled = !state.lessonId;
   document.body.classList.toggle('player-open', view === 'player');
+  document.querySelector('.topbar').classList.remove('is-hidden');
+  elements.transcriptToolbar.classList.remove('is-hidden');
   window.scrollTo({ top: 0, behavior: 'auto' });
 }
 
@@ -345,10 +369,17 @@ async function loadTranscript(unit, token) {
 function waitForAudio(token) {
   clearAudioTimer();
   setAudioStatus('loading', '正在加载音频…');
+  let metadataFailed = false;
   const ready = () => {
     if (token !== state.loadToken) return;
     clearAudioTimer();
     setAudioStatus('idle');
+  };
+  const failed = () => {
+    if (token !== state.loadToken || metadataFailed) return;
+    metadataFailed = true;
+    clearAudioTimer();
+    setAudioStatus('error', '音频加载失败，请重试或切换音频源。', true);
   };
   if (elements.audio.readyState >= 1 && Number.isFinite(elements.audio.duration) && elements.audio.duration > 0) {
     ready();
@@ -356,6 +387,7 @@ function waitForAudio(token) {
   }
   elements.audio.addEventListener('loadedmetadata', ready, { once: true });
   elements.audio.addEventListener('canplay', ready, { once: true });
+  elements.audio.addEventListener('error', failed, { once: true });
   state.audioTimer = setTimeout(() => {
     if (token !== state.loadToken) return;
     setAudioStatus('error', '音频加载超时，请检查网络或切换音频源。', true);
@@ -476,6 +508,22 @@ function changeAccent(accent) {
   setView('list');
 }
 
+elements.themeToggle.addEventListener('click', toggleTheme);
+
+let lastScrollY = window.scrollY;
+window.addEventListener('scroll', () => {
+  const currentScrollY = window.scrollY;
+  const scrollingDown = currentScrollY > lastScrollY;
+  const nearTop = currentScrollY < 24;
+  document.querySelector('.topbar').classList.toggle('is-hidden', scrollingDown && currentScrollY > 80 && !nearTop);
+  if (state.view === 'player') {
+    elements.transcriptToolbar.classList.toggle('is-hidden', scrollingDown && currentScrollY > 120 && !nearTop);
+  } else {
+    elements.transcriptToolbar.classList.remove('is-hidden');
+  }
+  lastScrollY = currentScrollY;
+}, { passive: true });
+
 elements.bookSelect.addEventListener('change', () => changeBook(elements.bookSelect.value));
 for (const button of elements.accentButtons) {
   button.addEventListener('click', () => changeAccent(button.dataset.accent));
@@ -529,7 +577,7 @@ elements.audio.addEventListener('play', updatePlayIcon);
 elements.audio.addEventListener('pause', updatePlayIcon);
 elements.audio.addEventListener('error', () => {
   if (state.audioStatus !== 'loading') return;
-  setAudioStatus('error', '音频加载失败，请检查网络或切换音频源。', true);
+  setAudioStatus('error', '音频加载失败，请重试或切换音频源。', true);
 });
 elements.audio.addEventListener('waiting', () => {
   if (elements.audio.currentTime > 0 && state.audioStatus === 'idle') setAudioStatus('loading', '音频缓冲中…');
@@ -594,6 +642,7 @@ elements.sourceMode.addEventListener('change', () => {
 
 async function init() {
   loadState();
+  loadTheme();
   elements.sourceMode.value = state.sourceMode;
   elements.speed.value = String(state.speed || 1);
   for (const tab of elements.tabButtons) tab.classList.toggle('active', tab.dataset.transcript === state.transcriptView);
